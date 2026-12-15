@@ -10,10 +10,10 @@ An MCP server that connects AI assistants to Zammad, providing tools for managin
 
 ## Features
 
-> **Fork boundary**: this fork is read-only except for two write tools: `zammad_create_ticket` (phone tickets only)
-> and `zammad_create_reply_draft`. Any other tool that is not annotated `readOnlyHint=True` is never registered,
+> **Fork boundary**: this fork is read-only except for three write tools: `zammad_create_ticket` (phone tickets only),
+> `zammad_create_reply_draft` and `zammad_add_article` (internal note/phone articles only). Any other tool that is not annotated `readOnlyHint=True` is never registered,
 > including write tools added upstream later (`PERMITTED_WRITE_TOOLS` in `mcp_zammad/server.py`). The server cannot
-> send mail, update, merge, tag, or bulk-edit tickets, add articles, create users, or export tickets.
+> send mail, update, merge, tag, or bulk-edit tickets, add customer-visible articles, create users, or export tickets.
 
 ### Tools
 
@@ -21,6 +21,7 @@ An MCP server that connects AI assistants to Zammad, providing tools for managin
   - `zammad_search_tickets` - Search tickets with multiple filters
   - `zammad_get_ticket` - Get detailed ticket information with articles (supports pagination); custom object attributes are included
   - `zammad_create_ticket` - Create a phone ticket for a customer call. The first article is always type phone, sender Agent, internal: nothing is sent, and Zammad's default auto reply trigger (sender Customer) does not fire
+  - `zammad_add_article` - Add an internal note or phone article to an existing ticket (optional attachments, time accounting). Always internal, sender Agent, never email: nothing is sent, and triggers on customer articles (auto replies) do not fire
   - `zammad_create_reply_draft` - Store a reply as a Zammad shared draft (needs Zammad 6.0+). The server cannot send mail; an agent sends the draft manually in Zammad
   - `zammad_get_ticket_tags` - Get tags assigned to a specific ticket
   - `zammad_list_tags` - List all tags defined in the system (requires admin.tag permission)

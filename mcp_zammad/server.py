@@ -122,7 +122,7 @@ MAX_EXPORT_ERRORS_LOGGED = 100  # Maximum number of per-ticket errors to log dur
 
 # The only tools that may change anything. Every other tool must be annotated readOnlyHint=True,
 # otherwise it is never registered (fail closed, also for write tools added upstream later).
-PERMITTED_WRITE_TOOLS = frozenset({"zammad_create_ticket", "zammad_create_reply_draft"})
+PERMITTED_WRITE_TOOLS = frozenset({"zammad_create_ticket", "zammad_create_reply_draft", "zammad_add_article"})
 
 
 def _guard_write_tools(mcp: FastMCP) -> None:
@@ -2003,17 +2003,16 @@ class ZammadMCPServer:
         def zammad_add_article(params: ArticleCreate) -> Article:
             """Add an internal note or phone article to an existing ticket with optional attachments.
 
-            Use the internal ticket_id, not the ticket number. The article is always internal and
-            is never sent to the customer; email articles are not supported. To prepare a reply
-            use zammad_create_reply_draft. To open a ticket use zammad_create_ticket; to change
-            ticket fields use zammad_update_ticket.
+            Use the internal ticket_id, not the ticket number. The article is always internal, sender
+            Agent, and is never sent to the customer; email articles are not supported. To prepare a reply
+            use zammad_create_reply_draft. To open a ticket use zammad_create_ticket. This server
+            cannot change ticket fields.
 
             Args:
                 params (ArticleCreate): Validated article creation parameters containing:
                     - ticket_id (int): Internal database ID (required, NOT display number)
                     - body (str): Article content/message (required)
                     - article_type (ArticleType): Article type - note or phone (default: note)
-                    - sender (ArticleSender): Agent, Customer, or System (default: Agent)
                     - content_type (str | None): text/plain or text/html (default: text/plain).
                       text/plain bodies are HTML-escaped (<, >, &) by ArticleCreate.sanitize_body;
                       text/html bodies have script tags and javascript: URLs neutralized
@@ -2041,11 +2040,11 @@ class ZammadMCPServer:
                 - Don't use when: "Reply to customer" (use zammad_create_reply_draft; replies are never sent)
                 - Use when: "Upload files with article" -> ticket_id=123, body="See attached", attachments=[...]
                 - Don't use when: Creating new ticket (use zammad_create_ticket with article)
-                - Don't use when: Updating ticket fields (use zammad_update_ticket)
+                - Don't use when: Updating ticket fields (this server cannot change them)
 
             Error Handling:
                 - A missing body, an unknown article_type (including email), or any of the
-                  removed fields internal, subject, to, cc fails Pydantic validation before
+                  removed fields internal, sender, subject, to, cc fails Pydantic validation before
                   any API call
                 - Zammad errors (HTTP error text for 401/403/404, e.g. unknown ticket_id)
                   propagate unchanged; FastMCP returns a tool error with that text
@@ -2095,7 +2094,7 @@ class ZammadMCPServer:
 
             Use this to prepare an answer; an agent reviews it and sends it manually in the
             Zammad ticket. This server cannot send mail. Use the internal ticket_id, not the
-            ticket number. This server cannot add internal notes. Requires the Zammad
+            ticket number. For an internal note use zammad_add_article. Requires the Zammad
             shared drafts feature (Zammad 6.0+).
 
             Args:
@@ -2115,7 +2114,7 @@ class ZammadMCPServer:
 
             Examples:
                 - Use when: "Draft an answer for ticket 123" -> ticket_id=123, body="Hallo ..."
-                - Don't use when: Internal comment (this server cannot add notes or articles)
+                - Don't use when: Internal comment (use zammad_add_article)
 
             Error Handling:
                 - A missing body or unknown field fails Pydantic validation before any API call

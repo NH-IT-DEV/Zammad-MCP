@@ -533,11 +533,11 @@ class TestZammadClientMethods:
 
         client = ZammadClient(url="https://test.zammad.com/api/v1", http_token="test-token")
 
-        result = client.add_article(ticket_id=1, body="Response", article_type="phone", sender="Customer")
+        result = client.add_article(ticket_id=1, body="Response", article_type="phone")
 
         assert result["id"] == 1
         mock_instance.ticket_article.create.assert_called_once_with(
-            {"ticket_id": 1, "body": "Response", "type": "phone", "internal": True, "sender": "Customer"}
+            {"ticket_id": 1, "body": "Response", "type": "phone", "internal": True, "sender": "Agent"}
         )
 
     def test_add_article_with_time_unit(self, mock_zammad_api: Mock) -> None:

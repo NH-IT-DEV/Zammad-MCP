@@ -78,10 +78,10 @@ async def _call_expecting_error(server: ZammadMCPServer, name: str, arguments: d
     return str(exc_info.value)
 
 
-# --- zammad_add_article / zammad_update_ticket are not registered ------------------------------
+# --- zammad_update_ticket / zammad_bulk_update_tickets are not registered -----------------------
 
 
-@pytest.mark.parametrize("name", ["zammad_add_article", "zammad_update_ticket", "zammad_bulk_update_tickets"])
+@pytest.mark.parametrize("name", ["zammad_update_ticket", "zammad_bulk_update_tickets"])
 @pytest.mark.asyncio
 async def test_article_capable_tools_are_not_registered(harness: Harness, name: str) -> None:
     async with Client(harness.server.mcp) as client:
@@ -89,6 +89,37 @@ async def test_article_capable_tools_are_not_registered(harness: Harness, name: 
     assert name not in names
     harness.zammad.add_article.assert_not_called()
     harness.zammad.update_ticket.assert_not_called()
+
+
+# --- zammad_add_article (tool boundary) ---------------------------------------------------------
+
+ARTICLE_ARGS = {"ticket_id": 1, "body": "Hello"}
+
+
+@pytest.mark.parametrize("article_type", ["email", "sms", "web"])
+@pytest.mark.asyncio
+async def test_add_article_rejects_sending_types(harness: Harness, article_type: str) -> None:
+    await _call_expecting_error(harness.server, "zammad_add_article", {**ARTICLE_ARGS, "type": article_type})
+    harness.zammad.add_article.assert_not_called()
+
+
+@pytest.mark.parametrize("field", ["internal", "sender", "to", "cc", "subject"])
+@pytest.mark.asyncio
+async def test_add_article_rejects_mail_and_visibility_fields(harness: Harness, field: str) -> None:
+    message = await _call_expecting_error(harness.server, "zammad_add_article", {**ARTICLE_ARGS, field: "x"})
+    assert field in message
+    harness.zammad.add_article.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_add_article_adds_internal_note(harness: Harness) -> None:
+    async with Client(harness.server.mcp) as client:
+        await client.call_tool("zammad_add_article", ARTICLE_ARGS)
+    kwargs = harness.zammad.add_article.call_args.kwargs
+    assert kwargs["ticket_id"] == 1
+    assert kwargs["article_type"] == "note"
+    assert "internal" not in kwargs
+    assert "sender" not in kwargs
 
 
 # --- zammad_create_ticket (tool boundary) -------------------------------------------------------
@@ -134,12 +165,15 @@ async def test_create_ticket_passes_no_article_options_to_client(harness: Harnes
 # --- ZammadClient (last line of defence) --------------------------------------------------------
 
 
-def test_client_add_article_always_internal(zammad_api: MagicMock) -> None:
+def test_client_add_article_always_internal_agent(zammad_api: MagicMock) -> None:
+    """Internal and sender Agent: Zammad delivers nothing, and triggers on customer articles
+    (e.g. "auto reply (on follow-up of tickets)") do not match."""
     zammad_api.ticket_article.create.return_value = {"id": 1}
     ZammadClient().add_article(ticket_id=1, body="x", article_type="phone")
     payload = zammad_api.ticket_article.create.call_args[0][0]
     assert payload["internal"] is True
     assert payload["type"] == "phone"
+    assert payload["sender"] == "Agent"
 
 
 @pytest.mark.parametrize("article_type", ["email", "sms", "twitter status", "web", ""])
@@ -149,7 +183,7 @@ def test_client_add_article_rejects_sending_types(zammad_api: MagicMock, article
     zammad_api.ticket_article.create.assert_not_called()
 
 
-@pytest.mark.parametrize("field", ["internal", "subject", "to", "cc"])
+@pytest.mark.parametrize("field", ["internal", "sender", "subject", "to", "cc"])
 def test_client_add_article_has_no_mail_parameters(zammad_api: MagicMock, field: str) -> None:
     with pytest.raises(TypeError):
         ZammadClient().add_article(ticket_id=1, body="x", **{field: "y"})  # type: ignore[arg-type]

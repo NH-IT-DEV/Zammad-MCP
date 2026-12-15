@@ -455,21 +455,20 @@ class ZammadClient:
         ticket_id: int,
         body: str,
         article_type: str = "note",
-        sender: str = "Agent",
         time_unit: float | None = None,
         content_type: str | None = None,
         attachments: list[dict[str, str]] | None = None,
     ) -> dict[str, Any]:
         """Add an internal article (note/phone) to a ticket with optional attachments.
 
-        The article is always internal and never an email, so Zammad does not deliver it to the
-        customer. Use create_reply_draft for replies.
+        The article is always internal, sender Agent, and never an email, so Zammad does not deliver
+        it to the customer and triggers on customer articles (auto replies) do not match. Use
+        create_reply_draft for replies.
 
         Args:
             ticket_id: Ticket ID to add article to
             body: Article body content
             article_type: Article type (note, phone)
-            sender: Sender type (Agent, Customer, System)
             time_unit: Time spent for time accounting (unit defined in Zammad admin settings)
             content_type: Optional content type (text/plain or text/html)
             attachments: Optional list of attachments with keys:
@@ -492,7 +491,7 @@ class ZammadClient:
             "body": body,
             "type": article_type,
             "internal": True,
-            "sender": sender,
+            "sender": "Agent",
         }
 
         if time_unit is not None:

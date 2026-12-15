@@ -358,14 +358,17 @@ class TicketSearchParams(StrictBaseModel):
 
 
 class ArticleCreate(StrictBaseModel):
-    """Create article request with optional attachments."""
+    """Create article request with optional attachments.
+
+    There is no sender field: the client always sends as Agent, so triggers on customer articles
+    (e.g. Zammad's auto reply on follow-ups) cannot match.
+    """
 
     model_config = ConfigDict(populate_by_name=True, extra="forbid")
 
     ticket_id: int = Field(description="Ticket ID to add article to", gt=0)
     body: str = Field(description="Article body content", max_length=100000)
     article_type: ArticleType = Field(default=ArticleType.NOTE, alias="type", description="Article type (note, phone)")
-    sender: ArticleSender = Field(default=ArticleSender.AGENT, description="Sender type")
     content_type: ContentType = Field(default="text/plain", description="Article content type")
     time_unit: float | None = Field(
         default=None, description="Time spent for time accounting (unit defined in Zammad admin settings)", gt=0
