@@ -72,6 +72,24 @@ Pre-configured prompts:
 - `draft_response` - Generate ticket responses
 - `escalation_summary` - Summarize escalated tickets
 
+## Deployment in This Fork
+
+This fork does not run as a standing service. Claude Code runs directly on the Linux machine, in a clone of this
+repository, and starts the server itself from the project `.mcp.json`: `uvx` installs the fork pinned to one commit.
+`ZAMMAD_URL` and `ZAMMAD_HTTP_TOKEN` come from the environment of the shell that starts Claude Code; `.mcp.json`
+holds no secrets.
+
+Merging into `main` alone changes nothing on the machine. To roll out a change:
+
+1. Merge the change into `main`.
+2. Set the commit in `.mcp.json` to the merge commit and merge that change too.
+3. On the Linux machine: `git pull` in the clone, then restart Claude Code. On the next start `uvx` installs the
+   newly pinned commit.
+4. Check with `/mcp` that `zammad` is connected and lists the expected tools.
+
+A new API token works the same way: set it in the environment, then restart Claude Code from a new shell, since a
+running session keeps the old value.
+
 ## Installation
 
 ### Option 1: Run Directly with uvx (Recommended)
