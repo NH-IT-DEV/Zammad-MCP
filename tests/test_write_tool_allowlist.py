@@ -1,7 +1,7 @@
 """Boundary tests: the MCP server is read-only except for an explicit allowlist of write tools.
 
-Permitted writes: creating phone tickets (zammad_create_ticket) and storing reply drafts
-(zammad_create_reply_draft). Every other write tool is never registered, including write tools
+Permitted writes: creating phone tickets (zammad_create_ticket), storing reply drafts
+(zammad_create_reply_draft) and adding internal note/phone articles (zammad_add_article). Every other write tool is never registered, including write tools
 that upstream adds later (fail closed).
 """
 
@@ -41,12 +41,11 @@ READ_TOOLS = {
     "zammad_list_events",
 }
 
-WRITE_TOOLS = {"zammad_create_ticket", "zammad_create_reply_draft"}
+WRITE_TOOLS = {"zammad_create_ticket", "zammad_create_reply_draft", "zammad_add_article"}
 
 BLOCKED_TOOLS = {
     "zammad_update_ticket",
     "zammad_bulk_update_tickets",
-    "zammad_add_article",
     "zammad_merge_tickets",
     "zammad_add_ticket_tag",
     "zammad_remove_ticket_tag",

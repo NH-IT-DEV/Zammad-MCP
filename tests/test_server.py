@@ -16,7 +16,6 @@ from pydantic import ValidationError
 from mcp_zammad.models import (
     Article,
     ArticleCreate,
-    ArticleSender,
     ArticleType,
     Attachment,
     AttachmentUpload,
@@ -535,7 +534,7 @@ def test_add_article_tool(mock_zammad_client, sample_article_data, decorator_cap
     server_inst._setup_tools()
 
     # Test with ArticleCreate params using Enum values
-    params = ArticleCreate(ticket_id=1, body="New comment", article_type=ArticleType.NOTE, sender=ArticleSender.AGENT)
+    params = ArticleCreate(ticket_id=1, body="New comment", article_type=ArticleType.NOTE)
     result = test_tools["zammad_add_article"](**params.model_dump())
 
     assert result.body == "Test article"
@@ -547,7 +546,6 @@ def test_add_article_tool(mock_zammad_client, sample_article_data, decorator_cap
         article_type="note",
         attachments=None,
         body="New comment",
-        sender="Agent",
         content_type="text/plain",
         time_unit=None,
     )
@@ -632,11 +630,10 @@ def test_add_article_invalid_type():
         ArticleCreate(ticket_id=1, body="test", article_type="invalid_type")
 
 
-def test_add_article_invalid_sender():
-    """Test that ArticleCreate rejects invalid sender types."""
-    # Test invalid sender
+def test_add_article_rejects_sender():
+    """ArticleCreate has no sender field: articles are always sent as Agent."""
     with pytest.raises(ValidationError, match="sender"):
-        ArticleCreate(ticket_id=1, body="test", sender="InvalidSender")
+        ArticleCreate(ticket_id=1, body="test", sender="Customer")
 
 
 def test_add_article_backward_compat_alias():
@@ -683,7 +680,6 @@ def test_add_article_with_attachments_tool(mock_zammad_client, decorator_capture
         ticket_id=123,
         body="See attachment",
         article_type=ArticleType.NOTE,
-        sender=ArticleSender.AGENT,
         attachments=[AttachmentUpload(filename="doc.pdf", data="dGVzdA==", mime_type="application/pdf")],
     )
 
@@ -732,9 +728,7 @@ def test_add_article_without_attachments_backward_compat_tool(mock_zammad_client
     server_inst.get_client = lambda: server_inst.client  # type: ignore[method-assign, assignment, return-value]
     server_inst._setup_tools()
 
-    params = ArticleCreate(
-        ticket_id=123, body="Simple comment", article_type=ArticleType.NOTE, sender=ArticleSender.AGENT
-    )
+    params = ArticleCreate(ticket_id=123, body="Simple comment", article_type=ArticleType.NOTE)
 
     # Call tool
     result = test_tools["zammad_add_article"](**params.model_dump())

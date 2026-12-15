@@ -3,7 +3,7 @@
 import pytest
 from pydantic import ValidationError
 
-from mcp_zammad.models import ArticleCreate, ArticleSender, ArticleType, GetTicketParams, ResponseFormat
+from mcp_zammad.models import ArticleCreate, ArticleType, GetTicketParams, ResponseFormat
 
 
 @pytest.mark.parametrize(
@@ -38,21 +38,6 @@ def test_article_type_accepts_any_case(raw: str, expected: ArticleType) -> None:
 
 
 @pytest.mark.parametrize(
-    ("raw", "expected"),
-    [
-        ("agent", ArticleSender.AGENT),
-        ("CUSTOMER", ArticleSender.CUSTOMER),
-        ("system", ArticleSender.SYSTEM),
-    ],
-)
-def test_article_sender_accepts_any_case_and_keeps_canonical_value(raw: str, expected: ArticleSender) -> None:
-    """Sender input should resolve to the title-cased canonical value Zammad expects."""
-    article = ArticleCreate(ticket_id=1, body="hi", sender=raw)  # type: ignore[arg-type]
-    assert article.sender is expected
-    assert article.sender.value == expected.value
-
-
-@pytest.mark.parametrize(
     ("raw", "expected", "body", "expected_body"),
     [
         ("TEXT/HTML", "text/html", "<b>x</b>", "<b>x</b>"),
@@ -72,7 +57,7 @@ def test_invalid_response_format_rejected() -> None:
         GetTicketParams(ticket_id=1, response_format="xml")  # type: ignore[arg-type]
 
 
-@pytest.mark.parametrize("field", ["article_type", "sender", "content_type"])
+@pytest.mark.parametrize("field", ["article_type", "content_type"])
 def test_invalid_article_constants_rejected(field: str) -> None:
     """Case folding must not accept values outside each article constant set."""
     with pytest.raises(ValidationError, match=field):
@@ -92,11 +77,10 @@ def test_non_string_response_format_rejected(raw: object) -> None:
         GetTicketParams(ticket_id=1, response_format=raw)  # type: ignore[arg-type]
 
 
-@pytest.mark.parametrize("field", ["article_type", "sender"])
-def test_non_string_article_enums_rejected(field: str) -> None:
-    """Non-string article enum input should still fail standard validation."""
-    with pytest.raises(ValidationError, match=field):
-        ArticleCreate(ticket_id=1, body="hi", **{field: 42})
+def test_non_string_article_type_rejected() -> None:
+    """Non-string article type input should still fail standard validation."""
+    with pytest.raises(ValidationError, match="article_type"):
+        ArticleCreate(ticket_id=1, body="hi", article_type=42)  # type: ignore[arg-type]
 
 
 def test_schema_keeps_canonical_values() -> None:
@@ -105,5 +89,4 @@ def test_schema_keeps_canonical_values() -> None:
     article_schema = ArticleCreate.model_json_schema()
     assert ticket_schema["$defs"]["ResponseFormat"]["enum"] == ["markdown", "json"]
     assert article_schema["$defs"]["ArticleType"]["enum"] == ["note", "phone"]
-    assert article_schema["$defs"]["ArticleSender"]["enum"] == ["Agent", "Customer", "System"]
     assert article_schema["properties"]["content_type"]["enum"] == ["text/plain", "text/html"]
